@@ -1,72 +1,138 @@
-# NoctAssetForge3DBB
+# Corona e Colheita - Medieval Strategy Game
 
-Procedural 3D assets with saved Python recipes, editable BBModel intermediates,
-independent UV/painting/animation commands, project viewers and engine delivery.
+Projeto de jogo estratégico medieval com estilo isométrico 2:1, pintado à mão.
 
-## Setup
+## Estrutura do Projeto
 
-Windows with Python 3.12 (the `py` launcher) is the supported setup. The Blockbench desktop app is not required: the entire pipeline (modeling, UV, texturing, animation, 3D viewing and glTF export) runs standalone in Python; Blockbench is purely an optional GUI editor if you wish to inspect or tweak `.bbmodel` files by hand. Node.js LTS is
-needed only for glTF validation and the viewer JavaScript checks.
-
-Check this machine, and install what is missing (each command asks `y/N` first):
-
-```powershell
-py -3.12 -m Tools.forge doctor            # report only, changes nothing
-py -3.12 -m Tools.forge doctor --install  # offers each fix, runs it only on "y"
-py -3.12 -m Tools.forge doctor --smoke    # also launches headless Chromium and checks WebGL
+```
+feramentas e engine/
+├── docs/                          # Documentação do projeto
+│   ├── README.md                  # Este arquivo
+│   ├── AGENTS.md                  # Hierarquia de agentes
+│   └── PLANS.md                   # Planos em execução
+├── projects/Coroa_e_Colheita/     # Projeto Godot principal
+│   ├── assets/                    # Assets para o jogo
+│   │   ├── forge2D/               # Assets 2D procedurais
+│   │   └── forge3D_BB/            # Assets 3D (Blockbench)
+│   ├── scenes/                    # Cenas Godot
+│   ├── scripts/                   # Scripts Godot
+│   └── project.godot              # Configuração do projeto
+├── assets/                        # Repositórios de assets procedurais
+│   ├── forge2D/                   # Asset Forge 2D v2.5
+│   │   ├── README.md              # Documentação
+│   │   └── [scripts/]             # Scripts de geração procedural
+│   └── forge3D_BB/                # Asset Forge 3D BB v2
+│       ├── README.md              # Documentação
+│       └── [scripts/]             # Scripts de geração procedural
+├── Tools/                         # Ferramentas auxiliares
+├── .agents/                       # Agentes do sistema
+├── .gitignore                     # Regras de ignore do Git
+└── AGENTS.md                      # Instruções dos agentes
 ```
 
-Manual equivalent:
+## Repositórios de Assets Procedurais
 
-```powershell
-py -3.12 -m pip install -r requirements.txt
-py -3.12 -m playwright install chromium
-npm ci
+### Asset Forge 2D (v2.5)
+- **Localização:** `assets/forge2D/`
+- **Propósito:** Criação procedural de assets 2D para o jogo
+- **Output final:** Spritesheets PNG com alpha channel
+- **Uso no projeto:** Assets serão gerados aqui e importados para Godot
+
+### Asset Forge 3D BB (v2)
+- **Localização:** `assets/forge3D_BB/`
+- **Propósito:** Criação procedural de assets 3D via Blockbench
+- **Output final:** Modelos .glb/.gltf otimizados
+- **Uso no projeto:** Assets serão gerados aqui e importados para Godot
+
+## Workflow de Desenvolvimento
+
+### Fase 1: Primeiros Passos (Atual)
+- [x] Estrutura de repositórios criada
+- [ ] Criar assets básicos 2D (terra, água, grama, rocha) no forge2D
+- [ ] Criar assets básicos 3D (árvores, pedras) no forge3D_BB
+- [ ] Importar assets para projeto Godot
+- [ ] Configurar tilemap layer com assets procedurais
+
+### Fase 2: Otimização e Testes
+- [ ] Corrigir erros no console do Godot
+- [ ] Otimizar render performance
+- [ ] Testar gameplay básico
+
+### Fase 3: Conteúdo Completo
+- [ ] Criar todas as tiles necessárias (vegetação, água, estruturas)
+- [ ] Criar sprites de unidades e NPCs
+- [ ] Implementar sistemas completos no Godot
+- [ ] Finalizar assets no forge2D/forge3D_BB
+
+## Integração com Agentes
+
+O projeto utiliza um sistema de **múltiplos harnesses** com memória distribuída:
+
+1. **Game Engine Agent:** Gerencia o desenvolvimento no Godot
+2. **Art Agent:** Cria assets 2D (sprites, interfaces)
+3. **Build Agent:** Gerencia a estrutura do projeto
+4. **AI Agent:** Implementa comportamentos das unidades
+5. **Combat Agent:** Implementa sistema de combate
+
+### Workflow dos Agentes
+
+```mermaid
+graph TD
+    A[Plano em Desenvolvimento] --> B[Agentes Executam]
+    B --> C{Tipo de Asset}
+    C -->|2D| D[Art Agent - forge2D]
+    C -->|3D| E[Build Agent - forge3D_BB]
+    D --> F[Godot - Import Assets]
+    E --> F
+    F --> G[Testes e Feedback]
+    G --> H{Precisa de Ajuste?}
+    H -->|Sim| D
+    H -->|Não| I[Entregável Finalizado]
 ```
 
-Double-click `viewer.bat` to open the global viewer over every project in `projects/`.
+## Comandos Úteis
 
-## Start a collection
+### Git
+```bash
+# Verificar status
+git status
 
-```powershell
-py -3.12 -m Tools.forge project init projects/characters --asset hero --open
-py -3.12 -m Tools.forge asset init projects/characters --asset sword --mode box
+# Ver commits
+git log --oneline
+
+# Fazer commit
+git add . && git commit -m "descrição"
+
+# Fazer push
+git push origin main
 ```
 
-Init writes deterministic scripts, directories and `project.json`; it does not
-build. The shared viewer is ready to select registered assets as soon as they exist.
-Edit the registered recipes, then run only requested operations:
-
-```powershell
-py -3.12 -m Tools.forge model projects/characters --asset hero
-py -3.12 -m Tools.forge uv projects/characters --asset hero
-py -3.12 -m Tools.forge texture projects/characters --asset hero
-py -3.12 -m Tools.forge animation projects/characters --asset hero
-py -3.12 -m Tools.forge view projects/characters --open
-py -3.12 -m Tools.forge export projects/characters --asset hero --output engine/hero/idle.glb
+### Asset Forge 2D
+```bash
+cd assets/forge2D
+python script_nova_tile.py --type terra --style medieval
 ```
 
-These are separate commands, not an automatic pipeline. Animation requires only
-BBModel controls and its own recipe; painting requires existing UV. Missing inputs
-produce an error. UV and downstream operations use the current BBModel, including
-manual edits, without consulting the geometry recipe.
+### Asset Forge 3D BB
+```bash
+cd assets/forge3D_BB
+python script_novo_modelo.py --shape box --output tree.glb
+```
 
-The optional `build --stages uv,texture` shortcut executes only selected stages.
-Geometry finalized manually uses `ASSET_BUILD_GEOMETRY = "manual"` in the model
-recipe. Explicit model regeneration replaces geometry and resets later state;
-do it only when requested.
+## Links Úteis
 
-## Agent entrypoints
+- **Projeto Godot:** `projects/Coroa_e_Colheita/`
+- **Asset Forge 2D (v2.5):** `C:\Users\Nalbert\Documents\feramentas e engine\assets\forge2D\`
+- **Asset Forge 3D BB (v2):** `C:\Users\Nalbert\Documents\feramentas e engine\assets\forge3D_BB\`
+- **Repositório GitHub:** https://github.com/nalbertrodrigs1/verbose-tribble
 
-The `.agents/skills/` folder contains specialized instructions for AI coding agents:
-- `forge-3d-orchestrator`: project lifecycle, CLI operations and routing
-- `forge-3d-model`: procedural geometry and BBModel generation
-- `forge-3d-texture`: procedural UV unwrap and texture painting
-- `forge-3d-animation`: procedural animation clips and tracks
-- `forge-3d-export`: glTF/GLB packaging and validations
-- `forge-3d-manual-edits`: reconciling manual Blockbench GUI edits
-- `forge-3d-setup`: dependency check (`Tools.forge doctor`) and permissioned installs
+## Notas Importantes
 
-## License
+1. **Assets procedurais são gerados nos repositórios de assets** e depois importados para Godot
+2. **Não há proceduralidade na interface do Godot** - tudo é manual ou importado
+3. **Git é usado para versionar o projeto principal e os repositórios de assets**
+4. **Agentes devem usar git adequadamente** para commits organizados
 
-This software is distributed under the terms in [LICENSE](LICENSE). Third-party components and their licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Build information is in [BUILD_INFO.json](BUILD_INFO.json), and file hashes are in [checksums.sha256](checksums.sha256).
+---
+
+**Última atualização:** 2026-12-14
